@@ -1,0 +1,33 @@
+import { app } from 'electron'
+import { initializeFileSystem } from './fileSystem'
+import { registerImportHandlers } from './ipc/import'
+import { registerLibraryHandlers } from './ipc/library'
+import { registerProfileHandlers } from './ipc/profiles'
+import { applySecurityRestrictions } from './security'
+import { restoreOrCreateWindow } from './window'
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+  process.exit(0)
+}
+
+applySecurityRestrictions()
+
+app.on('second-instance', () => void restoreOrCreateWindow())
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') {
+    app.quit()
+  }
+})
+app.on('activate', () => void restoreOrCreateWindow())
+
+app
+  .whenReady()
+  .then(() => {
+    initializeFileSystem()
+    registerProfileHandlers()
+    registerImportHandlers()
+    registerLibraryHandlers()
+    return restoreOrCreateWindow()
+  })
+  .catch((e: unknown) => console.error('Failed to create window:', e))
