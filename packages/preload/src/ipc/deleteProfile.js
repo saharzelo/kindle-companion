@@ -1,10 +1,10 @@
 import { ipcRenderer } from "electron";
 
-export const deleteProfile = async (profileName) => {
+export async function deleteProfile(profileName) {
     try {
-        const result = await ipcRenderer.invoke("deleteProfile", profileName);
-        return result;
+        return await ipcRenderer.invoke("deleteProfile", profileName);
     } catch (error) {
-        console.error("Error Deleting Profile: \n ", error);
+        console.error("deleteProfile failed:", error);
+        return { ok: false, error: error.message };
     }
-};
+}

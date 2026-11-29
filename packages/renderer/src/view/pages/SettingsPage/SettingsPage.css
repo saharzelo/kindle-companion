@@ -90,3 +90,16 @@ picture,
 video {
     filter: invert(1);
 }
+.settings-container button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.settings-container .settings-message {
+    font-size: 0.8rem;
+    margin-top: 1rem;
+}
+
+.settings-container .settings-error {
+    color: #b3261e;
+}

@@ -20,7 +20,7 @@
     "compileAll": "cross-env MODE=production npm run build && electron-builder -mw --config .electron-builder.config.js --dir --config.asar=false",
     "compile": "cross-env MODE=production npm run build && electron-builder build --config .electron-builder.config.js --publish=never",
     "watch": "node scripts/watch.mjs",
-    "postinstall": "cross-env ELECTRON_RUN_AS_NODE=1 electron scripts/update-electron-vendors.mjs"
+    "postinstall": "cross-env ELECTRON_RUN_AS_NODE=1 electron scripts/update-electron-vendors.mjs || node scripts/update-electron-vendors.mjs"
   },
   "devDependencies": {
     "cross-env": "7.0.3",

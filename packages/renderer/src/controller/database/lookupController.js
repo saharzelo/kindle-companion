@@ -27,3 +27,12 @@ export async function getLookupCount() {
         console.error(error);
     }
 }
+
+export async function getWordCount() {
+    try {
+        const wordCount = await lookupRepo.getWordCount();
+        return wordCount;
+    } catch (error) {
+        console.error(error);
+    }
+}

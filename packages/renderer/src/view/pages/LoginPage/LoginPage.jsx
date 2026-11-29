@@ -7,14 +7,20 @@ import Dropdown from '../../components/Dropdown/Dropdown';
 
 function LoginPage({ fetchedProfiles, setProfile }) {
 
+    const [error, setError] = useState();
+
     const handleFileExplorer = async () => {
+        setError(undefined);
         try {
             const result = await extractKindleContent();
-            if (result==="success") {
+            if (result && result.ok) {
                 setProfile("guest");
+            } else {
+                setError((result && result.error) || "Import failed.");
             }
         } catch (error) {
             console.error(error);
+            setError("Import failed.");
         }
     };
 
@@ -28,12 +34,13 @@ function LoginPage({ fetchedProfiles, setProfile }) {
                 </div>
                 <div className='body'>
                     <div className="input-group">
-                        <Dropdown options={fetchedProfiles} title={"Profiles"} onClick={setProfile} />
+                        <Dropdown options={fetchedProfiles || []} title={"Profiles"} onClick={setProfile} />
                     </div>
                     <div className="under-text">
                         <span> or </span> <span onClick={() => handleFileExplorer()} id="open-span">open</span> <span>Kindle</span>
 
                     </div>
+                    {error && <p className="login-error">{error}</p>}
 
                 </div>
                 <div className="footer">
