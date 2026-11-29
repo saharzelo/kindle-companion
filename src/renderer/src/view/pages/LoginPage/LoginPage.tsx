@@ -35,7 +35,7 @@ function LoginPage({ fetchedProfiles, setProfile }: LoginPageProps) {
             <div className="login-modal-content">
                 <div className="header">
                     <LoginIcon />
-                    <h1>Kindle Companion</h1>
+                    <h1>Lookback</h1>
                     <h6>Choose your Kindle Device and Find Your Companion!</h6>
                 </div>
                 <div className='body'>

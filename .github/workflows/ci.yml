@@ -32,3 +32,8 @@ jobs:
       - run: npx electron-vite build
       - name: Package (unpacked)
         run: npx electron-builder --config electron-builder.config.cjs --dir --publish=never
+      - name: Package the Mac App Store build (unpacked, unsigned)
+        if: runner.os == 'macOS'
+        run: |
+          npx electron-vite build --mode mas
+          npx electron-builder --config electron-builder.config.cjs --mac mas-dev --dir --publish=never -c.mac.identity=null

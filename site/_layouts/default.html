@@ -26,13 +26,13 @@
         <a href="{{ site.github.repository_url }}" class="btn">View on GitHub</a>
         {% endif %}
         <a id='download-link-mac'
-            href="https://github.com/saharzelo/kindle-companion/releases/download/APP_VERSION/Kindle-Companion-APP_VERSION.dmg"
+            href="https://github.com/saharzelo/kindle-companion/releases/download/APP_VERSION/Lookback-APP_VERSION.dmg"
             class="btn appVersion"> Mac (.dmg) </a>
         <a id='download-link-windows'
-            href="https://github.com/saharzelo/kindle-companion/releases/download/APP_VERSION/Kindle-Companion-APP_VERSION.exe"
+            href="https://github.com/saharzelo/kindle-companion/releases/download/APP_VERSION/Lookback-APP_VERSION.exe"
             class="btn appVersion"> Windows (.exe) </a>
         <a id='download-link-ubuntu'
-            href="https://github.com/saharzelo/kindle-companion/releases/download/APP_VERSION/Kindle-Companion-APP_VERSION.snap"
+            href="https://github.com/saharzelo/kindle-companion/releases/download/APP_VERSION/Lookback-APP_VERSION.snap"
             class="btn appVersion"></i> Ubuntu(.snap) </a>
         <a href="https://github.com/saharzelo/kindle-companion/releases/tag/APP_VERSION" class="btn appVersion">More
             Releases</a>
@@ -42,6 +42,7 @@
         {{ content }}
 
         <footer class="site-footer">
+            <span class="site-footer-credits"><a href="{{ '/privacy' | relative_url }}">Privacy policy</a></span>
             {% if site.github.is_project_page %}
             <span class="site-footer-owner"><a href="{{ site.github.repository_url }}">{{ site.github.repository_name
                     }}</a> is maintained by <a href="{{ site.github.owner_url }}">{{ site.github.owner_name
@@ -50,7 +51,7 @@
         </footer>
     </main>
     <script>
-        fetch(`https://saharzelo.github.io/kindle-companion/release.json`).then(r => r.json()).then(r => r.version).then(version => {
+        fetch('{{ "/release.json" | relative_url }}').then(r => r.json()).then(r => r.version).then(version => {
             for (const item of document.querySelectorAll('.appVersion')) {
                 if (item.href) {
                     item.href = item.href.replace(/APP_VERSION/g, version)
@@ -65,15 +66,15 @@
                 if (innerText.includes('%')) {
                     if (innerText.includes('download-link-mac')) {
                         const link = document.querySelector('#download-link-mac').href;
-                        li.innerHTML = `<a href="${link}">Download Kindle-Companion for Mac (.dmg)</a>`
+                        li.innerHTML = `<a href="${link}">Download Lookback for Mac (.dmg)</a>`
                     }
                     if (innerText.includes('download-link-windows')) {
                         const link = document.querySelector('#download-link-windows').href;
-                        li.innerHTML = `<a href="${link}">Download Kindle-Companion for Windows (.exe)</a>`
+                        li.innerHTML = `<a href="${link}">Download Lookback for Windows (.exe)</a>`
                     }
                     if (innerText.includes('download-link-ubuntu')) {
                         const link = document.querySelector('#download-link-ubuntu').href;
-                        li.innerHTML = `<a href="${link}">Download Kindle-Companion for Ubuntu (.snap)</a>`
+                        li.innerHTML = `<a href="${link}">Download Lookback for Ubuntu (.snap)</a>`
                     }
                 }
             }

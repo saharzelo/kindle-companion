@@ -4,12 +4,17 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['out/**', 'dist/**', 'node_modules/**', '_layouts/**'] },
+  { ignores: ['out/**', 'dist/**', 'node_modules/**', 'site/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
     files: ['src/main/**/*.ts', 'src/preload/**/*.ts', '*.{js,cjs,mjs,mts}'],
     languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['**/*.cjs'],
+    languageOptions: { sourceType: 'commonjs', globals: globals.node },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
     files: ['src/renderer/**/*.{ts,tsx}'],
