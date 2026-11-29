@@ -1,0 +1,9 @@
+out
+dist
+node_modules
+package-lock.json
+_layouts
+_config.yml
+src/renderer/src
+*.md
+buildResources

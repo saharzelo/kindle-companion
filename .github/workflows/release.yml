@@ -1,0 +1,68 @@
+name: Release
+
+# Push a version tag (e.g. 1.0.8) to build and publish installers.
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            files: dmg
+          - os: windows-latest
+            files: exe
+          - os: ubuntu-latest
+            files: deb snap
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libarchive-tools
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm version --no-git-tag-version --allow-same-version "$GITHUB_REF_NAME"
+        shell: bash
+      - run: npm run compile
+      - name: Rename installers
+        shell: bash
+        run: |
+          mkdir release
+          for ext in ${{ matrix.files }}; do
+            mv dist/*.$ext "release/Kindle-Companion-$GITHUB_REF_NAME.$ext"
+          done
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: release/*
+
+  update-site:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Point the download page at the new release
+        run: |
+          echo "{ \"version\": \"$GITHUB_REF_NAME\" }" > release.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Release $GITHUB_REF_NAME [skip ci]" || exit 0
+          git push origin main

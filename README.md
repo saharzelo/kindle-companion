@@ -33,11 +33,13 @@ Users can download the app for their operating systems from the Kindle-Companion
 ```
 git clone
 npm install
-npm run watch
+npm run dev
 
 (Optional) To compile/build the app:
 npm run compile
 ```
+
+Other scripts: `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. Requires Node 20.19+ or 22.12+.
 
 ## Usage
 
