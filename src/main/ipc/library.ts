@@ -6,7 +6,7 @@ import { getLibraryDb } from '../library/instance'
 import { requireLibrary } from '../library/libraries'
 import * as q from '../library/queries'
 import { handle } from './register'
-import { id, term, timestamp } from './schemas'
+import { id, term, timestamp, wordFilter } from './schemas'
 
 function withCover(book: q.BookRow): BookSummary {
   return { ...book, hasCover: hasCover(getConfig().coversDir, book.asin) }
@@ -37,7 +37,7 @@ export function registerLibraryHandlers(): void {
   handle('words:usage', z.tuple([id, term]), (libId, word) =>
     q.lookupsByWord(libraryDb(libId), libId, word),
   )
-  handle('words:search', z.tuple([id, term]), (libId, query) =>
-    q.searchWords(libraryDb(libId), libId, query),
+  handle('words:list', z.tuple([id, wordFilter]), (libId, filter) =>
+    q.listWords(libraryDb(libId), libId, filter),
   )
 }

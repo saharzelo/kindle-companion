@@ -41,7 +41,8 @@ const SUMMARY_SQL = `
     l.id, l.name, l.is_demo AS isDemo, l.created_at AS createdAt,
     (SELECT MAX(finished_at) FROM sync_runs s WHERE s.library_id = l.id AND s.status = 'ok') AS lastSyncAt,
     (SELECT COUNT(*) FROM books b WHERE b.library_id = l.id) AS bookCount,
-    (SELECT COUNT(DISTINCT word_id) FROM lookups k WHERE k.library_id = l.id) AS wordCount
+    (SELECT COUNT(DISTINCT w.stem_norm) FROM lookups k JOIN words w ON w.id = k.word_id
+     WHERE k.library_id = l.id) AS wordCount
   FROM libraries l
 `
 

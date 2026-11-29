@@ -60,7 +60,7 @@ describe('libraries', () => {
       name: 'Demo',
       isDemo: true,
       bookCount: 7,
-      wordCount: 66,
+      wordCount: 65,
     })
     expect(demo!.lastSyncAt).not.toBeNull()
     expect(code(() => renameLibrary(env.lib, demoId, 'x'))).toBe('INVALID_INPUT')

@@ -3,6 +3,5 @@ dist
 node_modules
 package-lock.json
 site
-src/renderer/src
 *.md
 buildResources
