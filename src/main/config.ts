@@ -1,7 +1,7 @@
 import { app } from 'electron'
 import path from 'node:path'
 
-const APPNAME = 'kindle-companion'
+const APPNAME = 'lookback'
 
 export interface Config {
   tmpDir: string

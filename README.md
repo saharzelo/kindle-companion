@@ -1,6 +1,6 @@
-[![.github/workflows/build-main.yml](https://github.com/sahar10501/kindle-companion/actions/workflows/build-main.yml/badge.svg)](https://github.com/sahar10501/kindle-companion/actions/workflows/build-main.yml)
+[![CI](https://github.com/saharzelo/kindle-companion/actions/workflows/ci.yml/badge.svg)](https://github.com/saharzelo/kindle-companion/actions/workflows/ci.yml)
 
-# Kindle Companion
+# Lookback
 
 This app, built with Electron and React, allows readers to effortlessly access and manage vocabulary lookups and clippings on their Amazon Kindle device. With its modern and user-friendly interface, readers can easily expand their vocabulary and enhance their language learning experience.
 
@@ -39,7 +39,7 @@ npm run dev
 npm run compile
 ```
 
-Other scripts: `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. Requires Node 20.19+ or 22.12+.
+Other scripts: `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. `npm run compile:mas-dev` and `npm run compile:mas` build the Mac App Store variants (they need Apple signing certificates to run). Requires Node 20.19+ or 22.12+.
 
 ## Usage
 

@@ -6,3 +6,4 @@ out
 .idea/
 *.iws
 *.tsbuildinfo
+*.provisionprofile

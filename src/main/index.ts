@@ -4,6 +4,7 @@ import { registerImportHandlers } from './ipc/import'
 import { registerLibraryHandlers } from './ipc/library'
 import { registerProfileHandlers } from './ipc/profiles'
 import { applySecurityRestrictions } from './security'
+import { startUpdater } from './updater'
 import { restoreOrCreateWindow } from './window'
 
 if (!app.requestSingleInstanceLock()) {
@@ -30,4 +31,5 @@ app
     registerLibraryHandlers()
     return restoreOrCreateWindow()
   })
+  .then(() => startUpdater())
   .catch((e: unknown) => console.error('Failed to create window:', e))

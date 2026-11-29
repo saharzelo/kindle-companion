@@ -1,5 +1,6 @@
 {
-  "name": "Kindle-Companion",
+  "name": "lookback",
+  "productName": "Lookback",
   "description": "Browse and keep your e-reader vocabulary lookups",
   "private": true,
   "author": {
@@ -22,7 +23,10 @@
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test": "vitest run",
     "compile": "npm run build && electron-builder --config electron-builder.config.cjs --publish=never",
-    "compileAll": "npm run build && electron-builder -mw --config electron-builder.config.cjs --dir"
+    "compileAll": "npm run build && electron-builder -mw --config electron-builder.config.cjs --dir",
+    "build:mas": "npm run typecheck && electron-vite build --mode mas",
+    "compile:mas": "npm run build:mas && electron-builder --config electron-builder.config.cjs --publish=never --mac mas",
+    "compile:mas-dev": "npm run build:mas && electron-builder --config electron-builder.config.cjs --publish=never --mac mas-dev"
   },
   "dependencies": {
     "better-sqlite3": "13.1.1",
