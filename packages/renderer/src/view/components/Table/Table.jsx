@@ -1,22 +1,15 @@
-import { useState } from 'react';
 import { ReactComponent as ViewSvg } from '../../public/icons/zoom.svg';
-import { ReactComponent as DeleteSvg } from "../../public/icons/delete.svg";
 import './Table.css';
 
 function Table({ tableData, tableHeaders, enableActions = false, onClick }) {
-    const [data, setData] = useState(tableData);
-
-    const handleDelete = (item) => {
-        const newData = data.filter((dataItem) => dataItem !== item);
-        setData(newData);
-    };
+    const data = tableData;
 
     const renderHeaders = () => {
         return tableHeaders.map((header, index) => <th key={index}>{header.toUpperCase()}</th>);
     };
 
     const renderBody = () => {
-        if (data.length === 0) {
+        if (!data || data.length === 0) {
             return null;
         }
 
@@ -28,7 +21,6 @@ function Table({ tableData, tableHeaders, enableActions = false, onClick }) {
                 {enableActions &&
                     (<td className="operation">
                         <ViewSvg onClick={() => onClick(item)} />
-                        <DeleteSvg onClick={() => handleDelete(item)} />
                     </td>
                     )}
 

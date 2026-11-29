@@ -26,6 +26,9 @@ function WordInfoModal({ word, setShowModal }) {
     if (loading) {
         return <LoadingScreen />;
     }
+    const usages = wordMeta || [];
+    const latest = usages[0];
+    const appearedCount = usages.length;
     return (
         <>
             <ModalBackground onClick={handleCloseModal} />
@@ -39,14 +42,14 @@ function WordInfoModal({ word, setShowModal }) {
                     <div className="body">
 
                         <div className="word-info">
-                            <p>Last Appeard On: <span className="last-appeared"> Anna Karenina</span></p>
-                            <p>Last Appeared at: <span className="last-appeared"> 12/05/2023</span></p>
-                            <p>Appeared: <span className="Appeared">15 times</span></p>
+                            <p>Last Appeared On: <span className="last-appeared"> {latest?.title || "Unknown book"}</span></p>
+                            <p>Last Appeared at: <span className="last-appeared"> {latest?.date || "-"}</span></p>
+                            <p>Appeared: <span className="Appeared">{appearedCount} {appearedCount === 1 ? "time" : "times"}</span></p>
                         </div>
                         <h4> {format.ucFirst(word)} Appeared on:</h4>
 
                         <div className="word-table">
-                            <Table tableData={wordMeta} tableHeaders={['Book', 'Usage', 'Date']} />
+                            <Table tableData={usages} tableHeaders={['Book', 'Usage', 'Date']} />
                         </div>
                     </div>
 

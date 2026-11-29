@@ -9,21 +9,32 @@ import { getProfiles, loadProfile } from "#preload";
 import "./App.css";
 
 function App() {
-    const [fetchedProfiles, setFetchedProfiles] = useState();
+    const [fetchedProfiles, setFetchedProfiles] = useState([]);
     const [currProfile, setCurrProfile] = useState();
     const [currPage, setCurrPage] = useState("homepage");
 
-    useEffect(() => {
-        async function fetchData() {
-            const profiles = await getProfiles();
-            setFetchedProfiles(profiles);
-        }
-        fetchData();
-    }, [currProfile, fetchedProfiles]);
+    async function refreshProfiles() {
+        const profiles = await getProfiles();
+        setFetchedProfiles(profiles || []);
+    }
 
-    function handleSync(profileName) {
-        loadProfile(profileName)
-        setCurrProfile(profileName)
+    useEffect(() => {
+        refreshProfiles();
+    }, [currProfile]);
+
+    async function handleSync(profileName) {
+        if (!profileName) {
+            setCurrProfile(undefined);
+            return { ok: true };
+        }
+        // Switch currDir in main before remounting, so the pages don't query the old profile.
+        const result = await loadProfile(profileName);
+        if (result && result.ok) {
+            setCurrProfile(profileName);
+        } else {
+            console.error(result && result.error);
+        }
+        return result;
     }
 
     return (
@@ -33,7 +44,7 @@ function App() {
                 <Topbar currProfile={currProfile} fetchedProfiles={fetchedProfiles} setProfile={handleSync} />
 
                 {currProfile && currPage === "library" && <LibraryPage />}
-                {currProfile && currPage === "settings" && <SettingsPage currProfile={currProfile} fetchedProfiles={fetchedProfiles} setProfile={handleSync}/>}
+                {currProfile && currPage === "settings" && <SettingsPage currProfile={currProfile} fetchedProfiles={fetchedProfiles} setProfile={handleSync} refreshProfiles={refreshProfiles}/>}
                 {currProfile && currPage === "homepage" && <HomePage />}
                 
                 {!currProfile && <LoginPage fetchedProfiles={fetchedProfiles} setProfile={handleSync} /> }

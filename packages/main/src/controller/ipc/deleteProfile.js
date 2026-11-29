@@ -1,15 +1,18 @@
 import { ipcMain } from "electron";
-import path from "path";
-import { getConfig } from "../../config";
-import fsExtra from "fs-extra"
+import fs from "fs";
+import fsExtra from "fs-extra";
+import { resolveProfilePath } from "../profilePaths";
 
 ipcMain.handle("deleteProfile", async (event, profileName) => {
     try {
-        const config = getConfig();
-        const profilePath = path.join(config.profileDir, profileName);
-        fsExtra.emptyDirSync(profilePath);
-        fsExtra.removeSync(profilePath);
+        const profilePath = resolveProfilePath(profileName);
+        if (!fs.existsSync(profilePath)) {
+            return { ok: false, error: "That profile doesn't exist." };
+        }
+        await fsExtra.remove(profilePath);
+        return { ok: true };
     } catch (err) {
         console.error(err);
+        return { ok: false, error: err.message };
     }
 });

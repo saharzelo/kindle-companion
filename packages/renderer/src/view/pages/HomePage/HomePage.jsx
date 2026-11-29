@@ -66,7 +66,7 @@ function HomePage({ }) {
                         <span className="dashboard-value-title">Books</span>
                     </div>
                     <div className="dashboard-value">
-                        <span>{kindleMeta.lookupCount}</span>
+                        <span>{kindleMeta.wordCount}</span>
                         <h2 className="dashboard-razor" />
                         <span className="dashboard-value-title">Words</span>
                     </div>

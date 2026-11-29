@@ -1,28 +1,44 @@
+import path from "path";
 import sqlite3 from "sqlite3";
 import { getConfig } from "../ipc/getConfig";
 
 let connection;
 
 function createConnection(dbFilePath) {
-    dbFilePath = dbFilePath + "/vocab.db";
-    connection = new sqlite3.Database(dbFilePath, (err) => {
+    connection = new sqlite3.Database(dbFilePath, sqlite3.OPEN_READONLY, (err) => {
         if (err) {
             console.error(err.message);
-        } else {
         }
+    });
+    connection.on("trace", (query) => {
+        console.log(`Executing query: ${query}`);
+    });
+}
+
+export function closeConnection() {
+    if (!connection) {
+        return Promise.resolve();
+    }
+    const old = connection;
+    connection = undefined;
+    return new Promise((resolve) => {
+        old.close((err) => {
+            if (err) {
+                console.error(err.message);
+            }
+            resolve();
+        });
     });
 }
 
 async function getConnection() {
     const config = await getConfig();
-    const dbFilePath = config.currDir;
+    const dbFilePath = path.join(config.currDir, "vocab.db");
 
     if (!connection || connection.filename !== dbFilePath) {
+        await closeConnection();
         createConnection(dbFilePath);
     }
-    connection.on("trace", (query) => {
-        console.log(`Executing query: ${query}`);
-    });
     return connection;
 }
 

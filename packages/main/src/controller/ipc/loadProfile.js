@@ -1,17 +1,23 @@
 import { ipcMain } from "electron";
-import path from "path";
+import fs from "fs";
 import { getConfig, setConfig } from "../../config";
+import { resolveProfilePath } from "../profilePaths";
 
 ipcMain.handle("loadProfile", async (event, profileName) => {
     try {
         const config = getConfig();
         if (profileName === "guest") {
             setConfig({ currDir: config.tmpDir });
-            return;
+            return { ok: true };
         }
-        const profilePath = path.join(config.profileDir, profileName);
+        const profilePath = resolveProfilePath(profileName);
+        if (!fs.existsSync(profilePath)) {
+            return { ok: false, error: "That profile doesn't exist." };
+        }
         setConfig({ currDir: profilePath });
+        return { ok: true };
     } catch (err) {
         console.error(err);
+        return { ok: false, error: err.message };
     }
 });
