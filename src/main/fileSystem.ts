@@ -1,33 +1,55 @@
 import { app } from 'electron'
 import path from 'node:path'
 import fs from 'node:fs'
-import fsExtra from 'fs-extra'
 import { DIST_CHANNEL } from './channel'
 import { getConfig } from './config'
 import { copyLegacyProfiles } from './legacyData'
+import { closeLibraryDb, getLibraryDb } from './library/instance'
+import { seedDemoLibrary } from './library/demo'
+import { getActiveLibraryId, listLibraries, setActiveLibrary } from './library/libraries'
+import { migrateProfiles } from './library/migrateProfiles'
 
 // Where 1.0.x (named Kindle-Companion) kept its profiles.
 const LEGACY_PROFILE_DIR = ['Kindle-Companion', 'kindle-companion', 'profiles']
 
-/** Creates the app folders, copies the demo profile, and wipes tmpDir on quit. */
-export function initializeFileSystem(): void {
+/**
+ * Creates the app folders, opens library.db, seeds the demo library and migrates 1.0.x profiles.
+ * tmpDir is emptied and the database closed on quit.
+ */
+export async function initializeFileSystem(): Promise<void> {
   const config = getConfig()
-  const dirs = [
-    config.tmpDir,
-    config.appDir,
-    config.profileDir,
-    path.join(config.tmpDir, 'thumbnails'),
-  ]
-  for (const dir of dirs) {
+  for (const dir of [config.tmpDir, config.appDir, config.coversDir]) {
     fs.mkdirSync(dir, { recursive: true })
   }
 
-  importLegacyProfiles()
-  createDemoProfile()
-
   app.on('before-quit', () => {
-    fsExtra.emptyDirSync(config.tmpDir)
+    closeLibraryDb()
+    fs.rmSync(config.tmpDir, { recursive: true, force: true })
   })
+
+  importLegacyProfiles()
+  const lib = getLibraryDb()
+  try {
+    await seedDemoLibrary(lib, {
+      demoDir: demoDir(),
+      coversDir: config.coversDir,
+      tmpDir: config.tmpDir,
+    })
+  } catch (err) {
+    console.error("Couldn't create the demo library:", err)
+  }
+  try {
+    await migrateProfiles(lib, config)
+  } catch (err) {
+    console.error("Couldn't migrate the old profiles:", err)
+  }
+  if (getActiveLibraryId(lib) === null) {
+    // Prefer the user's own data over the demo.
+    const first = listLibraries(lib).find((l) => !l.isDemo) ?? listLibraries(lib)[0]
+    if (first) {
+      setActiveLibrary(lib, first.id)
+    }
+  }
 }
 
 function importLegacyProfiles(): void {
@@ -44,14 +66,8 @@ function importLegacyProfiles(): void {
   }
 }
 
-function createDemoProfile(): void {
-  const source = app.isPackaged
+function demoDir(): string {
+  return app.isPackaged
     ? path.join(process.resourcesPath, 'demo_profile')
     : path.join(app.getAppPath(), 'buildResources', 'demo_profile')
-  const destination = path.join(getConfig().profileDir, 'demo_profile')
-  try {
-    fsExtra.copySync(source, destination, { overwrite: false })
-  } catch (err) {
-    console.error('Error copying the demo profile:', err)
-  }
 }

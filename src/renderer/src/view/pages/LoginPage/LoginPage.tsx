@@ -19,8 +19,8 @@ function LoginPage({ fetchedProfiles, setProfile }: LoginPageProps) {
         setError(undefined);
         try {
             const result = await extractKindleContent();
-            if (result && result.ok) {
-                setProfile("guest");
+            if (result && result.ok && result.name) {
+                setProfile(result.name);
             } else {
                 setError((result && result.error) || "Import failed.");
             }

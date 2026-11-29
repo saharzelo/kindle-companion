@@ -1,8 +1,9 @@
 import { app } from 'electron'
+import { handleCoverProtocol, registerCoverScheme } from './coverProtocol'
 import { initializeFileSystem } from './fileSystem'
 import { registerImportHandlers } from './ipc/import'
 import { registerLibraryHandlers } from './ipc/library'
-import { registerProfileHandlers } from './ipc/profiles'
+import { registerLibrariesHandlers } from './ipc/libraries'
 import { applySecurityRestrictions } from './security'
 import { startUpdater } from './updater'
 import { restoreOrCreateWindow } from './window'
@@ -13,6 +14,7 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 applySecurityRestrictions()
+registerCoverScheme()
 
 app.on('second-instance', () => void restoreOrCreateWindow())
 app.on('window-all-closed', () => {
@@ -24,9 +26,10 @@ app.on('activate', () => void restoreOrCreateWindow())
 
 app
   .whenReady()
-  .then(() => {
-    initializeFileSystem()
-    registerProfileHandlers()
+  .then(async () => {
+    await initializeFileSystem()
+    handleCoverProtocol()
+    registerLibrariesHandlers()
     registerImportHandlers()
     registerLibraryHandlers()
     return restoreOrCreateWindow()
