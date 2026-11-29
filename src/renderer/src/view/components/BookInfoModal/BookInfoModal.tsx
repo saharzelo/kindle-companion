@@ -7,7 +7,7 @@ import { useState, useEffect } from "react";
 import { prepBookData } from "../../../controller/services/bookServices";
 import LoadingScreen from "../LoadingScreen/LoadingScreen";
 import type { BookData } from "../../../types";
-import type { BookDetails, BookLookupRow } from "../../../../../shared/ipc-contract";
+import type { BookDetails, BookLookupRow } from "../../../types";
 
 interface BookInfoModalProps {
     bookAsin: string;

@@ -1,16 +1,9 @@
 import { ipcMain } from 'electron'
 import { z } from 'zod'
-import type { AppError, Channel, ChannelArgs, ChannelData, Result } from '../../shared/ipc-contract'
+import type { Channel, ChannelArgs, ChannelData, Result } from '../../shared/ipc-contract'
+import { IpcError } from '../errors'
 
-/** Thrown by handlers to return a specific error code to the renderer. */
-export class IpcError extends Error {
-  constructor(
-    readonly code: AppError['code'],
-    message: string,
-  ) {
-    super(message)
-  }
-}
+export { IpcError }
 
 /**
  * Registers a handler whose arguments are validated with `schema` (a zod tuple).

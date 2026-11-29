@@ -4,32 +4,29 @@ import path from 'node:path'
 const APPNAME = 'lookback'
 
 export interface Config {
+  /** Scratch space; emptied on quit. */
   tmpDir: string
+  /** The app's data root: library.db, covers/ and the 1.0.x profiles/ kept as a backup. */
   appDir: string
   profileDir: string
+  coversDir: string
   vocabFilePath: string
-  currDir: string
 }
 
 let config: Config | undefined
 
 function defaults(): Config {
-  const tmpDir = path.join(app.getPath('temp'), APPNAME)
   const appDir = path.join(app.getPath('userData'), APPNAME)
   return {
-    tmpDir,
+    tmpDir: path.join(app.getPath('temp'), APPNAME),
     appDir,
     profileDir: path.join(appDir, 'profiles'),
+    coversDir: path.join(appDir, 'covers'),
     vocabFilePath: path.join('system', 'vocabulary', 'vocab.db'),
-    currDir: tmpDir,
   }
 }
 
 export function getConfig(): Config {
   config ??= defaults()
   return config
-}
-
-export function setConfig(changes: Partial<Config>): void {
-  config = { ...getConfig(), ...changes }
 }

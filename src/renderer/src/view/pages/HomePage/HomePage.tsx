@@ -9,7 +9,7 @@ import { prepKindleMeta } from "../../../controller/services/kindleServices";
 import { prepBooksData } from "../../../controller/services/bookServices"
 import { getRecentLookups } from "../../../controller/database/lookupController";
 import type { BookItem, KindleMeta } from "../../../types";
-import type { DateLookupRow } from "../../../../../shared/ipc-contract";
+import type { DateLookupRow } from "../../../types";
 
 function HomePage() {
     const [booksData, setBooksData] = useState<BookItem[]>([]);

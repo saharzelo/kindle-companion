@@ -1,49 +1,43 @@
 import { z } from 'zod'
-import fs from 'node:fs/promises'
-import path from 'node:path'
+import type { BookSummary } from '../../shared/ipc-contract'
 import { getConfig } from '../config'
-import { getConnection } from '../db/connection'
-import * as books from '../db/books'
-import * as lookups from '../db/lookups'
-import * as words from '../db/words'
-import type { ThumbnailMap } from '../../shared/ipc-contract'
-import { handle, noArgs, oneString } from './register'
+import { hasCover } from '../covers'
+import { getLibraryDb } from '../library/instance'
+import { requireLibrary } from '../library/libraries'
+import * as q from '../library/queries'
+import { handle } from './register'
+import { id, term, timestamp } from './schemas'
 
-const ASIN = /^[A-Za-z0-9_-]+$/
+function withCover(book: q.BookRow): BookSummary {
+  return { ...book, hasCover: hasCover(getConfig().coversDir, book.asin) }
+}
 
-async function readThumbnails(asins: string[]): Promise<ThumbnailMap> {
-  const dir = path.join(getConfig().currDir, 'thumbnails')
-  const map: ThumbnailMap = {}
-  await Promise.all(
-    asins.map(async (asin) => {
-      if (!ASIN.test(asin)) {
-        map[asin] = null
-        return
-      }
-      try {
-        const data = await fs.readFile(path.join(dir, `${asin}.jpg`))
-        map[asin] = `data:image/jpg;base64,${data.toString('base64')}`
-      } catch {
-        map[asin] = null
-      }
-    }),
-  )
-  return map
+/** The library database, after checking that the library exists (NOT_FOUND otherwise). */
+function libraryDb(libraryId: number) {
+  const db = getLibraryDb()
+  requireLibrary(db, libraryId)
+  return db
 }
 
 export function registerLibraryHandlers(): void {
-  const db = getConnection
-
-  handle('books:thumbnails', z.tuple([z.array(z.string())]), readThumbnails)
-  handle('books:all', noArgs, () => books.getAllBooks(db()))
-  handle('books:byAsin', oneString, (asin) => books.getBookByAsin(db(), asin))
-  handle('books:byDate', oneString, (date) => books.getBooksByDate(db(), date))
-  handle('books:count', noArgs, () => books.getBookCount(db()))
-  handle('books:wordCountByAsin', noArgs, () => books.getWordCountByAsin(db()))
-  handle('lookups:byAsin', oneString, (asin) => lookups.getLookupsByAsin(db(), asin))
-  handle('lookups:byDate', oneString, (date) => lookups.getLookupsByDate(db(), date))
-  handle('lookups:latestDate', noArgs, () => lookups.getLatestLookupDate(db()))
-  handle('lookups:count', noArgs, () => lookups.getLookupCount(db()))
-  handle('lookups:wordCount', noArgs, () => lookups.getWordCount(db()))
-  handle('words:usage', oneString, (word) => words.getWordUsageByWord(db(), word))
+  handle('library:stats', z.tuple([id]), (libId) => q.getStats(libraryDb(libId), libId))
+  handle('books:list', z.tuple([id]), (libId) =>
+    q.listBooks(libraryDb(libId), libId).map(withCover),
+  )
+  handle('books:get', z.tuple([id, id]), (libId, bookId) => {
+    const book = q.getBook(libraryDb(libId), libId, bookId)
+    return book ? withCover(book) : null
+  })
+  handle('lookups:byBook', z.tuple([id, id]), (libId, bookId) =>
+    q.lookupsByBook(libraryDb(libId), libId, bookId),
+  )
+  handle('lookups:range', z.tuple([id, timestamp, timestamp]), (libId, from, to) =>
+    q.lookupsInRange(libraryDb(libId), libId, from, to),
+  )
+  handle('words:usage', z.tuple([id, term]), (libId, word) =>
+    q.lookupsByWord(libraryDb(libId), libId, word),
+  )
+  handle('words:search', z.tuple([id, term]), (libId, query) =>
+    q.searchWords(libraryDb(libId), libId, query),
+  )
 }

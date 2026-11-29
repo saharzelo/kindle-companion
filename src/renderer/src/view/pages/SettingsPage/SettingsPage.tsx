@@ -1,6 +1,6 @@
 import { useState } from "react";
 import "./SettingsPage.css";
-import { saveProfile, deleteProfile } from "../../../api"
+import { renameProfile, deleteProfile, isDemoProfile } from "../../../api"
 import type { ActionResult } from "../../../api";
 
 interface SettingsPageProps {
@@ -16,18 +16,19 @@ function SettingsPage({ setProfile, fetchedProfiles = [], currProfile, refreshPr
     const [deleteProfileName, setDeleteProfileName] = useState("");
     const [message, setMessage] = useState<{ error: boolean; text: string }>();
 
-    const handleProfileSave = async () => {
+    const handleProfileRename = async () => {
         const name = saveProfileName.trim();
         if (!name) {
-            setMessage({ error: true, text: "Please enter a profile name." });
+            setMessage({ error: true, text: "Please enter a library name." });
             return;
         }
-        const result = await saveProfile(name);
+        const result = await renameProfile(currProfile, name);
         if (!result || !result.ok) {
-            setMessage({ error: true, text: (result && result.error) || "Couldn't save the profile." });
+            setMessage({ error: true, text: (result && result.error) || "Couldn't rename the library." });
             return;
         }
         setMessage(undefined);
+        setSaveProfileName("");
         await setProfile(name);
     }
 
@@ -35,12 +36,12 @@ function SettingsPage({ setProfile, fetchedProfiles = [], currProfile, refreshPr
         if (!deleteProfileName) {
             return;
         }
-        if (!window.confirm(`Delete the profile "${deleteProfileName}"? This can't be undone.`)) {
+        if (!window.confirm(`Delete the library "${deleteProfileName}" and all its lookups? This can't be undone.`)) {
             return;
         }
         const result = await deleteProfile(deleteProfileName);
         if (!result || !result.ok) {
-            setMessage({ error: true, text: (result && result.error) || "Couldn't delete the profile." });
+            setMessage({ error: true, text: (result && result.error) || "Couldn't delete the library." });
             return;
         }
         setMessage({ error: false, text: `Deleted "${deleteProfileName}".` });
@@ -60,17 +61,21 @@ function SettingsPage({ setProfile, fetchedProfiles = [], currProfile, refreshPr
             </div>
 
             <div className="settings-container">
-                <h3>Profiles</h3>
-                <h4>Save Profile:</h4>
-                <div className="text-box">
-                    <input type="text" placeholder="Name" value={saveProfileName} onChange={(event) => setSaveProfileName(event.target.value)} ></input>
-                    <button onClick={handleProfileSave}> Save </button>
-                </div>
-                <h4>Delete Profile:</h4>
+                <h3>Libraries</h3>
+                {!isDemoProfile(currProfile) && (
+                    <>
+                        <h4>Rename This Library:</h4>
+                        <div className="text-box">
+                            <input type="text" placeholder={currProfile} value={saveProfileName} onChange={(event) => setSaveProfileName(event.target.value)} ></input>
+                            <button onClick={handleProfileRename}> Rename </button>
+                        </div>
+                    </>
+                )}
+                <h4>Delete Library:</h4>
                 <div className="profile-delete">
                     <select value={deleteProfileName} onChange={(event) => setDeleteProfileName(event.target.value)}>
-                        <option value="" disabled>Select a Profile</option>
-                        {fetchedProfiles.map((profile) => (<option key={profile} value={profile}>{profile}</option>))}
+                        <option value="" disabled>Select a Library</option>
+                        {fetchedProfiles.filter((profile) => !isDemoProfile(profile)).map((profile) => (<option key={profile} value={profile}>{profile}</option>))}
                     </select>
                     <button onClick={handleProfileDelete} disabled={!deleteProfileName}>Delete</button>
                 </div>

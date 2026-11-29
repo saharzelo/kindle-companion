@@ -8,7 +8,7 @@ import AddTo from "../../public/icons/addTo.svg?react"
 import RemoveFrom from '../../public/icons/removeFrom.svg?react'
 import { getBookTitlesByWord } from "../../../controller/database/wordController";
 import "./WordInfoModal.css";
-import type { WordUsageRow } from "../../../../../shared/ipc-contract";
+import type { WordUsageRow } from "../../../types";
 
 interface WordInfoModalProps {
     word: string;
