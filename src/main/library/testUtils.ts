@@ -18,18 +18,19 @@ export interface TestEnv {
 /** A fresh library.db plus scratch folders under the OS temp dir. */
 export function makeEnv(): TestEnv {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lookback-test-'))
-  const lib = openLibraryDb(path.join(root, 'library.db'))
-  return {
+  const env: TestEnv = {
     root,
-    lib,
+    lib: openLibraryDb(path.join(root, 'library.db')),
     tmpDir: path.join(root, 'tmp'),
     coversDir: path.join(root, 'covers'),
     profileDir: path.join(root, 'profiles'),
     cleanup: () => {
-      lib.close()
+      // Tests may swap env.lib, so close whichever handle is current.
+      env.lib.close()
       fs.rmSync(root, { recursive: true, force: true })
     },
   }
+  return env
 }
 
 export function count(lib: LibraryDb, table: string, libraryId: number): number {
