@@ -1,4 +1,4 @@
-import type { LibraryStats, LookupItem, WordMatch } from '../../shared/ipc-contract'
+import type { LibraryStats, LookupItem, WordFilter, WordListItem } from '../../shared/ipc-contract'
 import type { LibraryDb } from './db'
 import { normalizeTerm } from './normalize'
 
@@ -17,27 +17,34 @@ export interface BookRow {
 export function getStats(db: LibraryDb, libraryId: number): LibraryStats {
   const totals = db
     .prepare(
-      `SELECT COUNT(DISTINCT word_id) AS wordCount, COUNT(*) AS lookupCount,
-              MIN(looked_up_at) AS firstLookupAt, MAX(looked_up_at) AS lastLookupAt
-       FROM lookups WHERE library_id = ?`,
+      `SELECT COUNT(DISTINCT w.stem_norm) AS wordCount, COUNT(*) AS lookupCount,
+              MIN(l.looked_up_at) AS firstLookupAt, MAX(l.looked_up_at) AS lastLookupAt
+       FROM lookups l JOIN words w ON w.id = l.word_id WHERE l.library_id = ?`,
     )
-    .get(libraryId) as Omit<LibraryStats, 'bookCount'>
+    .get(libraryId) as Omit<LibraryStats, 'bookCount' | 'langs'>
   const bookCount = db
     .prepare('SELECT COUNT(*) FROM books WHERE library_id = ?')
     .pluck()
     .get(libraryId) as number
-  return { bookCount, ...totals }
+  const langs = db
+    .prepare(
+      'SELECT DISTINCT lang FROM words WHERE library_id = ? AND lang IS NOT NULL ORDER BY lang',
+    )
+    .pluck()
+    .all(libraryId) as string[]
+  return { bookCount, ...totals, langs }
 }
 
 const BOOK_SQL = `
   SELECT
     b.id, b.asin, b.title, b.authors, b.lang,
-    COUNT(DISTINCT l.word_id) AS wordCount,
+    COUNT(DISTINCT w.stem_norm) AS wordCount,
     COUNT(l.id) AS lookupCount,
     MIN(l.looked_up_at) AS firstLookupAt,
     MAX(l.looked_up_at) AS lastLookupAt
   FROM books b
   LEFT JOIN lookups l ON l.book_id = b.id
+  LEFT JOIN words w ON w.id = l.word_id
 `
 
 export function listBooks(db: LibraryDb, libraryId: number): BookRow[] {
@@ -109,36 +116,52 @@ export function toFtsQuery(input: string): string | null {
   return tokens.length ? tokens.map((t) => `"${t}"*`).join(' ') : null
 }
 
-/** Words whose form or stem matches `query`, one row per stem, most looked-up first. */
-export function searchWords(db: LibraryDb, libraryId: number, query: string): WordMatch[] {
-  const fts = toFtsQuery(query)
-  if (!fts) {
+/** Looked-up words matching `filter`, one row per stem, most recently looked up first. */
+export function listWords(db: LibraryDb, libraryId: number, filter: WordFilter): WordListItem[] {
+  const fts = filter.query === undefined ? null : toFtsQuery(filter.query)
+  if (filter.query !== undefined && filter.query.trim() !== '' && !fts) {
+    // Only punctuation: nothing can match.
     return []
   }
   return db
     .prepare(
-      `WITH hits AS (
-         SELECT DISTINCT w.stem_norm FROM words_fts f JOIN words w ON w.id = f.rowid
-         WHERE words_fts MATCH ? AND w.library_id = ?
+      `WITH filtered AS (
+         SELECT w.stem_norm, w.word, w.lang, l.id AS lookup_id, l.book_id, l.looked_up_at
+         FROM lookups l JOIN words w ON w.id = l.word_id
+         WHERE l.library_id = @lib
+           AND (@bookId IS NULL OR l.book_id = @bookId)
+           AND (@lang IS NULL OR w.lang = @lang)
+           AND (@from IS NULL OR l.looked_up_at >= @from)
+           AND (@to IS NULL OR l.looked_up_at < @to)
+           AND (@fts IS NULL OR w.stem_norm IN (
+             SELECT w2.stem_norm FROM words_fts f JOIN words w2 ON w2.id = f.rowid
+             WHERE words_fts MATCH @fts AND w2.library_id = @lib
+           ))
+       ),
+       ranked AS (
+         SELECT *, ROW_NUMBER() OVER (
+           PARTITION BY stem_norm ORDER BY looked_up_at DESC, lookup_id DESC
+         ) AS rn
+         FROM filtered
        )
        SELECT
-         w.stem_norm AS stemNorm,
-         (SELECT w2.word FROM words w2 JOIN lookups l2 ON l2.word_id = w2.id
-          WHERE w2.library_id = ? AND w2.stem_norm = w.stem_norm
-          ORDER BY l2.looked_up_at DESC LIMIT 1) AS word,
-         MAX(w.lang) AS lang,
-         COUNT(l.id) AS lookupCount,
-         MAX(l.looked_up_at) AS lastLookupAt
-       FROM hits h
-       JOIN words w ON w.library_id = ? AND w.stem_norm = h.stem_norm
-       LEFT JOIN lookups l ON l.word_id = w.id
-       GROUP BY w.stem_norm
-       ORDER BY lookupCount DESC, w.stem_norm
-       LIMIT 200`,
+         stem_norm AS stemNorm,
+         MAX(CASE WHEN rn = 1 THEN word END) AS word,
+         MAX(lang) AS lang,
+         COUNT(*) AS lookupCount,
+         COUNT(DISTINCT book_id) AS bookCount,
+         MIN(looked_up_at) AS firstLookupAt,
+         MAX(looked_up_at) AS lastLookupAt
+       FROM ranked
+       GROUP BY stem_norm
+       ORDER BY lastLookupAt DESC, stem_norm`,
     )
-    .all(fts, libraryId, libraryId, libraryId)
-    .map((row) => {
-      const r = row as WordMatch & { word: string | null }
-      return { ...r, word: r.word ?? r.stemNorm }
-    })
+    .all({
+      lib: libraryId,
+      bookId: filter.bookId ?? null,
+      lang: filter.lang ?? null,
+      from: filter.from ?? null,
+      to: filter.to ?? null,
+      fts,
+    }) as WordListItem[]
 }

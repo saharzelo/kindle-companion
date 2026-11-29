@@ -23,11 +23,13 @@ export interface LibrarySummary {
 
 export interface LibraryStats {
   bookCount: number
-  /** Distinct words that were looked up at least once. */
+  /** Looked-up words, counted once per stem (so "Shakes" and "shake" are one word). */
   wordCount: number
   lookupCount: number
   firstLookupAt: number | null
   lastLookupAt: number | null
+  /** Distinct word languages, sorted. */
+  langs: string[]
 }
 
 export interface BookSummary {
@@ -56,14 +58,29 @@ export interface LookupItem {
   asin: string | null
 }
 
-export interface WordMatch {
+/** One row per word stem. Counts and dates cover only the lookups that match the filter. */
+export interface WordListItem {
   stemNorm: string
   /** The most recently looked-up form. */
   word: string
   lang: string | null
   lookupCount: number
-  lastLookupAt: number | null
+  bookCount: number
+  firstLookupAt: number
+  lastLookupAt: number
 }
+
+export interface WordFilter {
+  /** Prefix search over word forms and stems, case-insensitive. */
+  query?: string
+  bookId?: number
+  lang?: string
+  /** Lookups with `from <= looked_up_at < to`. */
+  from?: number
+  to?: number
+}
+
+export type Theme = 'system' | 'light' | 'dark'
 
 export interface ImportSummary {
   libraryId: number
@@ -88,7 +105,10 @@ export interface Channels {
   'lookups:range': { args: [libraryId: number, from: number, to: number]; data: LookupItem[] }
   /** Every lookup of the word's stem, newest first. */
   'words:usage': { args: [libraryId: number, word: string]; data: LookupItem[] }
-  'words:search': { args: [libraryId: number, query: string]; data: WordMatch[] }
+  /** Every looked-up word matching the filter, grouped by stem, most recent first. */
+  'words:list': { args: [libraryId: number, filter: WordFilter]; data: WordListItem[] }
+  'app:theme': { args: []; data: Theme }
+  'app:setTheme': { args: [theme: Theme]; data: null }
 }
 
 export type Channel = keyof Channels
@@ -109,7 +129,9 @@ export const CHANNELS = [
   'lookups:byBook',
   'lookups:range',
   'words:usage',
-  'words:search',
+  'words:list',
+  'app:theme',
+  'app:setTheme',
 ] as const satisfies readonly Channel[]
 
 /** What preload exposes as `window.api`. */

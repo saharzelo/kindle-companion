@@ -1,0 +1,76 @@
+/* Design tokens. Dark values follow prefers-color-scheme, which main drives through
+   nativeTheme.themeSource, so the Settings override needs no extra CSS. */
+:root {
+  --font-sans:
+    'Source Sans 3 Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --sidebar-width: 72px;
+  --topbar-height: 56px;
+
+  --color-bg: #f8f8fa;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f0f0f3;
+  --color-sidebar: #e4e4e8;
+  --color-hover: #d9d9df;
+  --color-border: #d8d8de;
+  --color-text: #1f2328;
+  --color-text-muted: #5f6670;
+  --color-accent: #3d5a80;
+  --color-accent-hover: #314a6b;
+  --color-on-accent: #ffffff;
+  --color-accent-soft: #e3e9f2;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fbe9e7;
+  --color-success: #1e6b3a;
+  --color-mark: #fff1b8;
+  --color-focus: #3d5a80;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 16px rgb(0 0 0 / 6%);
+  --shadow-cover: 0 4px 18px rgb(0 0 0 / 22%);
+  --shadow-dialog: 0 12px 48px rgb(0 0 0 / 24%);
+  --backdrop: rgb(20 22 26 / 45%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #16181c;
+    --color-surface: #1e2126;
+    --color-surface-muted: #262a30;
+    --color-sidebar: #1b1e22;
+    --color-hover: #2d3239;
+    --color-border: #343941;
+    --color-text: #e6e7ea;
+    --color-text-muted: #9aa1ab;
+    --color-accent: #8fb3e0;
+    --color-accent-hover: #a7c4e8;
+    --color-on-accent: #0d1520;
+    --color-accent-soft: #24303f;
+    --color-danger: #f2867e;
+    --color-danger-soft: #3a2220;
+    --color-success: #7fd19b;
+    --color-mark: #5a4a12;
+    --color-focus: #8fb3e0;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 16px rgb(0 0 0 / 25%);
+    --shadow-cover: 0 4px 18px rgb(0 0 0 / 50%);
+    --shadow-dialog: 0 12px 48px rgb(0 0 0 / 55%);
+    --backdrop: rgb(0 0 0 / 60%);
+  }
+}

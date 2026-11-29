@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import { handleCoverProtocol, registerCoverScheme } from './coverProtocol'
 import { initializeFileSystem } from './fileSystem'
+import { applyStoredTheme, registerAppHandlers } from './ipc/app'
 import { registerImportHandlers } from './ipc/import'
 import { registerLibraryHandlers } from './ipc/library'
 import { registerLibrariesHandlers } from './ipc/libraries'
@@ -28,10 +29,12 @@ app
   .whenReady()
   .then(async () => {
     await initializeFileSystem()
+    applyStoredTheme()
     handleCoverProtocol()
     registerLibrariesHandlers()
     registerImportHandlers()
     registerLibraryHandlers()
+    registerAppHandlers()
     return restoreOrCreateWindow()
   })
   .then(() => startUpdater())
