@@ -1,56 +1,37 @@
-import path from 'node:path'
-import fs from 'node:fs'
 import { dialog } from 'electron'
-import { getConfig } from '../config'
-import { copyKindleCovers } from '../covers'
+import { z } from 'zod'
+import { DIST_CHANNEL } from '../channel'
+import { syncDeps } from '../devices/access'
+import { getDeviceOverview, importPickedFolder, syncDetected, syncDevice } from '../devices/sync'
+import { forgetDevice } from '../library/devices'
 import { getLibraryDb } from '../library/instance'
-import { importVocab } from '../library/importer'
-import { ensureImportTarget, setActiveLibrary } from '../library/libraries'
 import { handle, IpcError, noArgs } from './register'
-
-let importing = false
+import { id } from './schemas'
 
 export function registerImportHandlers(): void {
+  const db = getLibraryDb
+
   handle('library:import', noArgs, async () => {
-    if (importing) {
-      throw new IpcError('CONFLICT', 'An import is already running.')
-    }
     const result = await dialog.showOpenDialog({
       title: 'Select your Kindle',
       properties: ['openDirectory'],
+      // A bookmark lets the sandboxed app open the folder again after a restart or replug.
+      securityScopedBookmarks: DIST_CHANNEL === 'mas',
     })
-    const kindlePath = result.filePaths[0]
-    if (result.canceled || !kindlePath) {
+    const root = result.filePaths[0]
+    if (result.canceled || !root) {
       throw new IpcError('CANCELLED', 'No folder selected.')
     }
+    return importPickedFolder(db(), { root, bookmark: result.bookmarks?.[0] || null }, syncDeps())
+  })
 
-    const config = getConfig()
-    const vocabPath = path.join(kindlePath, config.vocabFilePath)
-    if (!fs.existsSync(vocabPath)) {
-      throw new IpcError(
-        'INVALID_INPUT',
-        "This folder isn't a Kindle: system/vocabulary/vocab.db was not found. Pick the Kindle's root folder.",
-      )
-    }
-
-    importing = true
-    try {
-      const lib = getLibraryDb()
-      const target = ensureImportTarget(lib)
-      const counts = await importVocab(lib, {
-        libraryId: target.id,
-        vocabPath,
-        tmpDir: config.tmpDir,
-        source: 'kindle',
-        copyCovers: () => copyKindleCovers(kindlePath, config.coversDir),
-      }).catch((err: unknown) => {
-        console.error('Import failed:', err)
-        throw new IpcError('INTERNAL', "Couldn't read the vocabulary database from the Kindle.")
-      })
-      setActiveLibrary(lib, target.id)
-      return { libraryId: target.id, libraryName: target.name, ...counts }
-    } finally {
-      importing = false
-    }
+  handle('devices:list', noArgs, () => getDeviceOverview(db(), syncDeps()))
+  handle('devices:sync', z.tuple([id]), (deviceId) => syncDevice(db(), deviceId, syncDeps()))
+  handle('devices:syncDetected', z.tuple([z.string().regex(/^[0-9a-f]{16}$/)]), (key) =>
+    syncDetected(db(), key, syncDeps()),
+  )
+  handle('devices:forget', z.tuple([id]), (deviceId) => {
+    forgetDevice(db(), deviceId)
+    return null
   })
 }

@@ -10,7 +10,6 @@ export interface Config {
   appDir: string
   profileDir: string
   coversDir: string
-  vocabFilePath: string
 }
 
 let config: Config | undefined
@@ -22,7 +21,6 @@ function defaults(): Config {
     appDir,
     profileDir: path.join(appDir, 'profiles'),
     coversDir: path.join(appDir, 'covers'),
-    vocabFilePath: path.join('system', 'vocabulary', 'vocab.db'),
   }
 }
 

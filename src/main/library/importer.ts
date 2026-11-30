@@ -13,6 +13,8 @@ export interface ImportOptions {
   /** Where the snapshot is written while importing. */
   tmpDir: string
   source: SyncSource
+  /** The saved device this run reads from, if any. */
+  deviceId?: number
   /** Copies covers after the merge; failures don't fail the import. */
   copyCovers?: () => Promise<unknown>
   now?: () => number
@@ -26,9 +28,9 @@ export async function importVocab(lib: LibraryDb, options: ImportOptions): Promi
   const now = options.now ?? Date.now
   const run = lib
     .prepare(
-      "INSERT INTO sync_runs (library_id, source, started_at, status) VALUES (?, ?, ?, 'running')",
+      "INSERT INTO sync_runs (library_id, device_id, source, started_at, status) VALUES (?, ?, ?, ?, 'running')",
     )
-    .run(options.libraryId, options.source, now())
+    .run(options.libraryId, options.deviceId ?? null, options.source, now())
   const runId = run.lastInsertRowid
 
   await fsp.mkdir(options.tmpDir, { recursive: true })
