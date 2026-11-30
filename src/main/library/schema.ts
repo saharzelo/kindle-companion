@@ -131,6 +131,10 @@ const MIGRATIONS: readonly string[] = [
     INSERT INTO words_fts(rowid, word, stem) VALUES (new.id, new.word, new.stem);
   END;
   `,
+  // A device is remembered once per library, by the folder it was picked at.
+  `
+  CREATE UNIQUE INDEX devices_library_path ON devices(library_id, last_path);
+  `,
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS.length

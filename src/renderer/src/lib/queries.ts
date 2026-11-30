@@ -61,3 +61,10 @@ export const themeQuery = queryOptions({
   queryKey: ['app:theme'],
   queryFn: () => invoke('app:theme'),
 })
+
+/** Saved and detected Kindles. Polled while the window is visible, to notice plugging in. */
+export const devicesQuery = queryOptions({
+  queryKey: ['devices:list'],
+  queryFn: () => invoke('devices:list'),
+  refetchInterval: 4000,
+})

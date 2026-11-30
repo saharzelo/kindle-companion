@@ -1,13 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import type { LibrarySummary, Theme } from '../../../../shared/ipc-contract'
+import type {
+  DeviceInfo,
+  DeviceState,
+  LibrarySummary,
+  Theme,
+} from '../../../../shared/ipc-contract'
 import { ConfirmDialog } from '../../components/Dialog/Dialog'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { QueryState } from '../../components/QueryState/QueryState'
 import { useLibrary } from '../../library/LibraryContext'
 import { formatDateTime, plural } from '../../lib/format'
 import { errorMessage, invoke } from '../../lib/ipc'
-import { themeQuery } from '../../lib/queries'
+import { devicesQuery, themeQuery } from '../../lib/queries'
 import page from '../page.module.css'
 import styles from './SettingsPage.module.css'
 
@@ -16,6 +21,7 @@ export function SettingsPage() {
     <>
       <PageHeader title="Settings" />
       <LibrariesSection />
+      <DevicesSection />
       <AppearanceSection />
     </>
   )
@@ -209,6 +215,82 @@ function CreateLibrary() {
         </p>
       )}
     </form>
+  )
+}
+
+const STATE_LABEL: Record<DeviceState, string> = {
+  connected: 'Connected',
+  disconnected: 'Not connected',
+  reselect: 'Pick it again with Import',
+}
+
+function DevicesSection() {
+  const devices = useQuery(devicesQuery)
+  return (
+    <section className={page.section}>
+      <div className={page.sectionHeader}>
+        <h2 className={page.sectionTitle}>Devices</h2>
+      </div>
+      <p className={`${page.muted} ${styles.intro}`}>
+        Kindles you’ve imported from are remembered. Plug one in with a USB cable and use Sync in
+        the top bar to add its new lookups. Lookback reads the Vocabulary Builder on Kindle
+        e-readers only: the Kindle reading apps for PC, Mac and phones aren’t supported, and neither
+        are the Kindle Scribe and the 2024 Kindles, which connect over MTP and hide that data.
+      </p>
+      <QueryState
+        query={devices}
+        isEmpty={(o) => o.devices.length === 0}
+        empty={<p className={page.muted}>No devices yet. Import from your Kindle to add one.</p>}
+      >
+        {(overview) => (
+          <ul className={styles.libraries}>
+            {overview.devices.map((d) => (
+              <DeviceRow key={d.id} device={d} />
+            ))}
+          </ul>
+        )}
+      </QueryState>
+    </section>
+  )
+}
+
+function DeviceRow({ device }: { device: DeviceInfo }) {
+  const queryClient = useQueryClient()
+  const forget = useMutation({
+    mutationFn: () => invoke('devices:forget', device.id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: devicesQuery.queryKey }),
+  })
+  return (
+    <li className={styles.library}>
+      <div className={styles.libraryInfo}>
+        <p className={styles.libraryName}>
+          {device.label}
+          <span className={device.state === 'reselect' ? styles.badgeWarning : styles.badge}>
+            {STATE_LABEL[device.state]}
+          </span>
+        </p>
+        <p className={page.muted}>
+          Syncs into {device.libraryName} ·{' '}
+          {device.lastSyncAt ? `Last sync ${formatDateTime(device.lastSyncAt)}` : 'Never synced'}
+        </p>
+        {forget.isError && (
+          <p className={styles.error} role="alert">
+            {errorMessage(forget.error)}
+          </p>
+        )}
+      </div>
+      <div className={styles.libraryActions}>
+        <button
+          type="button"
+          className="button"
+          disabled={forget.isPending}
+          title="Its lookups stay in the library."
+          onClick={() => forget.mutate()}
+        >
+          Forget
+        </button>
+      </div>
+    </li>
   )
 }
 

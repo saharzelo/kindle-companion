@@ -90,6 +90,34 @@ export interface ImportSummary {
   lookupsAdded: number
 }
 
+/**
+ * `connected`: plugged in and readable. `reselect`: macOS no longer accepts the saved permission,
+ * so the user has to pick the folder again (an import does that).
+ */
+export type DeviceState = 'connected' | 'disconnected' | 'reselect'
+
+/** A Kindle saved to a library. Paths never reach the renderer. */
+export interface DeviceInfo {
+  id: number
+  libraryId: number
+  libraryName: string
+  label: string
+  state: DeviceState
+  lastSeenAt: number | null
+  lastSyncAt: number | null
+}
+
+/** An unsaved Kindle found by the drive scan (direct build only). */
+export interface DetectedDevice {
+  key: string
+  label: string
+}
+
+export interface DeviceOverview {
+  devices: DeviceInfo[]
+  detected: DetectedDevice[]
+}
+
 export interface Channels {
   'libraries:list': { args: []; data: LibrarySummary[] }
   'libraries:active': { args: []; data: number | null }
@@ -97,7 +125,14 @@ export interface Channels {
   'libraries:create': { args: [name: string]; data: LibrarySummary }
   'libraries:rename': { args: [id: number, name: string]; data: null }
   'libraries:delete': { args: [id: number]; data: null }
+  /** Picks a Kindle folder, imports it and saves it as a device of the import target. */
   'library:import': { args: []; data: ImportSummary }
+  'devices:list': { args: []; data: DeviceOverview }
+  /** Syncs a saved device into its library, which becomes active. */
+  'devices:sync': { args: [deviceId: number]; data: ImportSummary }
+  /** Saves a detected Kindle to the import target and syncs it. */
+  'devices:syncDetected': { args: [key: string]; data: ImportSummary }
+  'devices:forget': { args: [deviceId: number]; data: null }
   'library:stats': { args: [libraryId: number]; data: LibraryStats }
   'books:list': { args: [libraryId: number]; data: BookSummary[] }
   'books:get': { args: [libraryId: number, bookId: number]; data: BookSummary | null }
@@ -123,6 +158,10 @@ export const CHANNELS = [
   'libraries:rename',
   'libraries:delete',
   'library:import',
+  'devices:list',
+  'devices:sync',
+  'devices:syncDetected',
+  'devices:forget',
   'library:stats',
   'books:list',
   'books:get',

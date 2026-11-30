@@ -7,6 +7,7 @@ import SettingsIcon from '../../assets/icons/settings.svg?react'
 import WordsIcon from '../../assets/icons/words.svg?react'
 import { useLibrary } from '../../library/LibraryContext'
 import { ImportButton } from '../ImportButton/ImportButton'
+import { DeviceSync } from '../Sync/DeviceSync'
 import { WordDialog } from '../WordDialog/WordDialog'
 import styles from './AppShell.module.css'
 
@@ -39,7 +40,10 @@ export function AppShell() {
       <div className={styles.main}>
         <header className={styles.topbar}>
           <LibrarySwitcher />
-          <ImportButton />
+          <div className={styles.actions}>
+            <DeviceSync />
+            <ImportButton />
+          </div>
         </header>
         {/* Keyed by library so per-page state (filters, scroll) resets on switch. */}
         <main className={styles.content} key={library.id}>
